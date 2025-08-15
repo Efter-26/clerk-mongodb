@@ -5,7 +5,7 @@ export default async function WelcomePage() {
 
   return (
     <div style={{ padding: "20px" }}>
-      <h1>Welcome, {user?.firstName || "User"}! 🎉</h1>
+      <h1>Welcome, {user?.username || "User"}! 🎉</h1>
       <p>You are successfully signed in.</p>
     </div>
   );

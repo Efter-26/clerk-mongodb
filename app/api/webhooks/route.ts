@@ -51,25 +51,34 @@ export async function POST(req: Request) {
 
   // Handle user.created
   if (eventType === "user.created") {
-    const { id, email_addresses, image_url, username } = evt.data;
+    const { id, email_addresses, image_url, first_name, last_name, username } = evt.data;
 
     const user = {
       clerkId: id,
-      email: email_addresses[0]?.email_address || "",
+      email: email_addresses[0].email_address,
       username: username || "",
-      photo: image_url || "",
+      firstName: first_name || "",
+      lastName: last_name || "",
+      photo: image_url,
     };
 
-    console.log("Creating new user:", user);
+    console.log("🌐 Creating new user in MongoDB:", user);
 
     const newUser = await createUser(user);
 
-    if (newUser) {
+    if (!newUser) {
+      console.error("❌ User creation failed in MongoDB for Clerk ID:", id);
+      return new Response("Failed to create user in MongoDB", { status: 500 });
+    }
+
+    // Update Clerk public metadata with MongoDB _id
+    try {
       await clerkClient.users.updateUserMetadata(id, {
-        publicMetadata: {
-          userId: newUser._id,
-        },
+        publicMetadata: { userId: newUser._id },
       });
+      console.log("✅ Clerk metadata updated with MongoDB _id");
+    } catch (err) {
+      console.error("❌ Failed to update Clerk metadata:", err);
     }
 
     return NextResponse.json({ message: "New user created", user: newUser });
